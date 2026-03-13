@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InBriefs</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="InBriefs">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTgwIDE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCI+CiAgPHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSIxODAiIHJ4PSIzNiIgZmlsbD0iI2Y1ZjBlOCIvPgogIDx0ZXh0IHg9IjkwIiB5PSIxMjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJWZXJkYW5hLCBHZW5ldmEsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iODgiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxYTFhMTgiPklCPC90ZXh0Pgo8L3N2Zz4=">
+<style>
+  :root {
+    --ink: #1a1a18;
+    --paper: #f5f0e8;
+    --paper-dark: #ece6d6;
+    --rule: #c8b89a;
+    --accent: #8b2020;
+    --muted: #6b6356;
+    --tab-h: 48px;
+    --pad: 32px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Verdana, Geneva, sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+  }
+
+  /* ── MASTHEAD ── */
+  .masthead {
+    border-bottom: 3px double var(--ink);
+    padding: 18px var(--pad) 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .masthead-left { display: flex; flex-direction: column; gap: 3px; }
+
+  .masthead h1 {
+    font-family: Verdana, sans-serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .masthead-date {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .masthead-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* ── VIEW SELECTOR ── */
+  .view-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  select#view-select {
+    font-family: Verdana, sans-serif;
+    font-size: 0.78rem;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    padding: 6px 10px;
+    cursor: pointer;
+    outline: none;
+    max-width: 180px;
+  }
+  select#view-select:focus { border-color: var(--ink); }
+
+  /* ── ARCHIVE BANNER ── */
+  .archive-banner {
+    display: none;
+    background: #f0e8d0;
+    border-bottom: 1px solid var(--rule);
+    padding: 8px var(--pad);
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .archive-banner.visible { display: block; }
+  .archive-banner a {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    margin-left: 8px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    font-family: Verdana, sans-serif;
+    font-size: 0.75rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn-outline {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+  .btn-outline:hover { background: var(--ink); color: var(--paper); }
+  .btn-danger {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-danger:hover { background: var(--accent); color: var(--paper); }
+
+  /* ── TABS ── */
+  .tabs-bar {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-dark);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    font-family: Verdana, sans-serif;
+    font-size: 0.75rem;
+    background: none;
+    border: none;
+    border-right: 1px solid var(--rule);
+    padding: 0 20px;
+    height: var(--tab-h);
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.15s;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active {
+    color: var(--ink);
+    background: var(--paper);
+    font-weight: bold;
+  }
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .tab-btn.manage-tab {
+    margin-left: auto;
+    border-left: 1px solid var(--rule);
+    border-right: none;
+  }
+
+  /* ── FEED PANEL ── */
+  .panel { display: none; padding: 28px var(--pad); max-width: 860px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  .panel-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .panel-header h2 {
+    font-size: 1.1rem;
+    font-weight: bold;
+  }
+  .article-count {
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* ── ARTICLE ── */
+  .article {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--rule);
+    animation: fadeIn 0.3s ease forwards;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+  .article-meta {
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-align: left;
+  }
+
+  .article-title {
+    font-size: 1rem;
+    font-weight: bold;
+    line-height: 1.45;
+    margin-bottom: 7px;
+    text-align: left;
+  }
+  .article-title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .article-title a:hover { color: var(--accent); text-decoration: underline; }
+
+  .article-desc {
+    font-size: 0.85rem;
+    line-height: 1.7;
+    color: #3a3730;
+    text-align: left;
+  }
+
+  /* ── STATUS ── */
+  .status {
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 40px 0;
+    text-align: center;
+  }
+  .status.error { color: var(--accent); }
+
+  /* ── MANAGE PANEL ── */
+  .manage-panel { display: none; padding: 28px var(--pad); max-width: 680px; margin: 0 auto; }
+  .manage-panel.active { display: block; }
+
+  .manage-panel h2 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin-bottom: 22px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .section-title {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+    margin-top: 28px;
+  }
+
+  .source-list { margin-bottom: 8px; }
+  .source-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--rule);
+    gap: 12px;
+  }
+  .source-info { flex: 1; min-width: 0; }
+  .source-name { font-weight: bold; font-size: 0.9rem; margin-bottom: 2px; }
+  .source-url {
+    font-size: 0.68rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .snapshot-list { margin-bottom: 8px; }
+  .snapshot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    gap: 12px;
+    font-size: 0.88rem;
+  }
+  .snapshot-meta { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+  .add-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 180px; }
+  .form-field label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .form-field input {
+    font-family: Verdana, sans-serif;
+    font-size: 0.85rem;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .form-field input:focus { border-color: var(--ink); }
+
+  .msg {
+    font-size: 0.78rem;
+    padding: 7px 12px;
+    display: none;
+  }
+  .msg.success { background: #e8f0e8; color: #2a5a2a; display: block; }
+  .msg.error-msg { background: #f0e8e8; color: var(--accent); display: block; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-left">
+    <h1>InBriefs</h1>
+    <span class="masthead-date" id="today-date"></span>
+  </div>
+  <div class="masthead-controls">
+    <span class="view-label">View:</span>
+    <select id="view-select" onchange="onViewChange()">
+      <option value="live">Live Feed</option>
+    </select>
+    <button class="btn btn-outline" onclick="saveSnapshot()">💾 Save Today</button>
+    <button class="btn" onclick="goLiveAndRefresh()">↻ Refresh</button>
+  </div>
+</header>
+
+<div class="archive-banner" id="archive-banner">
+  You are viewing a saved snapshot. <a onclick="goLive()">Back to Live Feed</a>
+</div>
+
+<nav class="tabs-bar" id="tabs-bar"></nav>
+<main id="panels-container"></main>
+
+<script>
+const CORS = 'https://api.allorigins.win/get?url=';
+const SNAPSHOT_PREFIX = 'inbriefs-snap-';
+const SOURCES_KEY = 'inbriefs-sources';
+const MAX_SNAPSHOTS = 7;
+
+const DEFAULT_SOURCES = [
+  { name: 'ProPublica', url: 'https://www.propublica.org/feeds/propublica/main' },
+  { name: 'The Guardian', url: 'https://www.theguardian.com/world/rss' },
+  { name: 'NPR News', url: 'https://feeds.npr.org/1001/rss.xml' },
+];
+
+// ── STATE ──
+let sources = loadSources();
+let activeTab = 0;
+let isLive = true;
+let viewingDate = null; // 'YYYY-MM-DD'
+
+// In-memory live feed cache: { sourceIndex: [ {title, link, desc, pub} ] }
+let liveCache = {};
+
+// ── UTILS ──
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+function yesterdayKey() {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function fmtDateKey(key) {
+  // 'YYYY-MM-DD' -> 'Wed, Mar 12'
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function stripTags(s) {
+  return s ? s.replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+              .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(n)).trim() : '';
+}
+function formatPubDate(str) {
+  if (!str) return '';
+  try { return new Date(str).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}); }
+  catch { return str; }
+}
+
+// ── SOURCES ──
+function loadSources() {
+  try { const s = localStorage.getItem(SOURCES_KEY); return s ? JSON.parse(s) : [...DEFAULT_SOURCES]; }
+  catch { return [...DEFAULT_SOURCES]; }
+}
+function saveSources() {
+  try { localStorage.setItem(SOURCES_KEY, JSON.stringify(sources)); } catch {}
+}
+
+// ── SNAPSHOTS ──
+function getSnapshotKeys() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(SNAPSHOT_PREFIX)) keys.push(k.replace(SNAPSHOT_PREFIX, ''));
+  }
+  return keys.sort().reverse(); // newest first
+}
+
+function loadSnapshot(dateKey) {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_PREFIX + dateKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function pruneOldSnapshots() {
+  const keys = getSnapshotKeys();
+  keys.slice(MAX_SNAPSHOTS).forEach(k => localStorage.removeItem(SNAPSHOT_PREFIX + k));
+}
+
+function saveSnapshot(silent) {
+  // Check we have live data
+  const hasData = Object.keys(liveCache).some(i => liveCache[i] && liveCache[i].length > 0);
+  if (!hasData) {
+    if (!silent) alert('No feed data loaded yet — please wait for feeds to load before saving.');
+    return;
+  }
+  const key = todayKey();
+  const snap = { savedAt: new Date().toISOString(), sources: sources.map(s => s.name), feeds: liveCache };
+  try {
+    localStorage.setItem(SNAPSHOT_PREFIX + key, JSON.stringify(snap));
+    pruneOldSnapshots();
+    populateViewDropdown();
+    refreshManagePanel();
+    if (!silent) showToast('Snapshot saved for ' + fmtDateKey(key));
+  } catch(e) {
+    if (!silent) alert('Could not save snapshot: ' + e.message);
+  }
+}
+
+async function autoSaveYesterday() {
+  const yKey = yesterdayKey();
+  if (localStorage.getItem(SNAPSHOT_PREFIX + yKey)) return; // already saved
+  // Fetch yesterday's feeds silently and save
+  const feeds = {};
+  await Promise.all(sources.map(async (src, i) => {
+    try {
+      const items = await fetchFeedItems(src.url);
+      feeds[i] = items;
+    } catch { feeds[i] = []; }
+  }));
+  const hasData = Object.values(feeds).some(a => a.length > 0);
+  if (!hasData) return;
+  const snap = { savedAt: new Date().toISOString(), sources: sources.map(s => s.name), feeds };
+  try {
+    localStorage.setItem(SNAPSHOT_PREFIX + yKey, JSON.stringify(snap));
+    pruneOldSnapshots();
+    populateViewDropdown();
+    refreshManagePanel();
+  } catch {}
+}
+
+// ── VIEW DROPDOWN ──
+function populateViewDropdown() {
+  const sel = document.getElementById('view-select');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="live">Live Feed</option>';
+  getSnapshotKeys().forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = fmtDateKey(k);
+    sel.appendChild(opt);
+  });
+  // Restore selection if still valid
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function onViewChange() {
+  const val = document.getElementById('view-select').value;
+  if (val === 'live') { goLive(); return; }
+  viewingDate = val;
+  isLive = false;
+  showArchiveBanner(fmtDateKey(val));
+  renderSnapshot(val);
+}
+
+function goLive() {
+  document.getElementById('view-select').value = 'live';
+  isLive = true;
+  viewingDate = null;
+  hideArchiveBanner();
+  buildUI();
+  renderLiveFromCache();
+}
+
+function goLiveAndRefresh() {
+  document.getElementById('view-select').value = 'live';
+  isLive = true;
+  viewingDate = null;
+  hideArchiveBanner();
+  buildUI();
+  loadAllFeeds();
+}
+
+// ── ARCHIVE BANNER ──
+function showArchiveBanner(label) {
+  const b = document.getElementById('archive-banner');
+  b.textContent = `You are viewing the saved snapshot for ${label}. `;
+  const a = document.createElement('a');
+  a.textContent = 'Back to Live Feed';
+  a.onclick = goLive;
+  a.style.cssText = 'color:var(--accent);cursor:pointer;text-decoration:underline;margin-left:6px;';
+  b.appendChild(a);
+  b.classList.add('visible');
+}
+function hideArchiveBanner() {
+  document.getElementById('archive-banner').classList.remove('visible');
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--paper);font-family:Verdana,sans-serif;font-size:0.78rem;padding:10px 18px;z-index:9999;opacity:0;transition:opacity 0.3s;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  setTimeout(() => { t.style.opacity = '0'; }, 2800);
+}
+
+// ── BUILD UI (live skeleton) ──
+function buildUI() {
+  const tabsBar = document.getElementById('tabs-bar');
+  const container = document.getElementById('panels-container');
+  tabsBar.innerHTML = '';
+  container.innerHTML = '';
+
+  sources.forEach((src, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === activeTab ? ' active' : '');
+    btn.textContent = src.name;
+    btn.onclick = () => switchTab(i);
+    tabsBar.appendChild(btn);
+
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (i === activeTab ? ' active' : '');
+    panel.id = `panel-${i}`;
+    panel.innerHTML = `
+      <div class="panel-header">
+        <h2>${escHtml(src.name)}</h2>
+        <span class="article-count" id="count-${i}"></span>
+      </div>
+      <div id="feed-${i}" class="status">Loading…</div>`;
+    container.appendChild(panel);
+  });
+
+  // Sources tab
+  const manageBtn = document.createElement('button');
+  manageBtn.className = 'tab-btn manage-tab' + (activeTab === -1 ? ' active' : '');
+  manageBtn.textContent = '⚙ Sources';
+  manageBtn.onclick = () => switchTab(-1);
+  tabsBar.appendChild(manageBtn);
+
+  const managePanel = document.createElement('div');
+  managePanel.className = 'manage-panel' + (activeTab === -1 ? ' active' : '');
+  managePanel.id = 'manage-panel';
+  managePanel.innerHTML = buildManageHTML();
+  container.appendChild(managePanel);
+}
+
+function switchTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab-btn').forEach((b, idx) => {
+    b.classList.toggle('active', idx === (i === -1 ? sources.length : i));
+  });
+  document.querySelectorAll('.panel').forEach((p, idx) => {
+    p.classList.toggle('active', idx === i);
+  });
+  const mp = document.getElementById('manage-panel');
+  if (mp) mp.classList.toggle('active', i === -1);
+}
+
+// ── RENDER ARTICLES (shared) ──
+function articlesToHTML(items) {
+  if (!items || !items.length) return '<div class="status">No articles in this feed.</div>';
+  return items.map((item, idx) => `
+    <div class="article" style="animation-delay:${idx * 25}ms">
+      ${item.pub ? `<div class="article-meta">${escHtml(item.pub)}</div>` : ''}
+      <div class="article-title"><a href="${escHtml(item.link)}" target="_blank" rel="noopener">${escHtml(item.title)}</a></div>
+      ${item.desc ? `<div class="article-desc">${escHtml(item.desc)}</div>` : ''}
+    </div>`).join('');
+}
+
+// ── LIVE FEED ──
+async function fetchFeedItems(url) {
+  const res = await fetch(CORS + encodeURIComponent(url));
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const xml = new DOMParser().parseFromString(json.contents, 'text/xml');
+  return Array.from(xml.querySelectorAll('item')).map(item => {
+    const title = stripTags(item.querySelector('title')?.textContent || 'Untitled');
+    const link = item.querySelector('link')?.textContent?.trim() || '#';
+    const raw = item.querySelector('description')?.textContent || item.querySelector('summary')?.textContent || '';
+    const clean = stripTags(raw);
+    const desc = clean.length > 340 ? clean.slice(0, 337) + '…' : clean;
+    const pub = formatPubDate(item.querySelector('pubDate')?.textContent || item.querySelector('published')?.textContent);
+    return { title, link, desc, pub };
+  });
+}
+
+async function loadFeed(i) {
+  if (!isLive) return;
+  const feedEl = document.getElementById(`feed-${i}`);
+  const countEl = document.getElementById(`count-${i}`);
+  if (!feedEl) return;
+  feedEl.innerHTML = '<div class="status">Fetching…</div>';
+  try {
+    const items = await fetchFeedItems(sources[i].url);
+    liveCache[i] = items;
+    if (!isLive) return; // view may have changed while fetching
+    countEl.textContent = `${items.length} article${items.length !== 1 ? 's' : ''}`;
+    feedEl.innerHTML = articlesToHTML(items);
+  } catch (err) {
+    if (!isLive) return;
+    feedEl.innerHTML = `<div class="status error">⚠ Could not load feed: ${escHtml(err.message)}</div>`;
+  }
+}
+
+function renderLiveFromCache() {
+  sources.forEach((_, i) => {
+    const feedEl = document.getElementById(`feed-${i}`);
+    const countEl = document.getElementById(`count-${i}`);
+    if (!feedEl) return;
+    const items = liveCache[i];
+    if (items) {
+      countEl.textContent = `${items.length} article${items.length !== 1 ? 's' : ''}`;
+      feedEl.innerHTML = articlesToHTML(items);
+    } else {
+      feedEl.innerHTML = '<div class="status">Loading…</div>';
+      loadFeed(i);
+    }
+  });
+}
+
+function loadAllFeeds() {
+  liveCache = {};
+  sources.forEach((_, i) => loadFeed(i));
+}
+
+// ── SNAPSHOT RENDER ──
+function renderSnapshot(dateKey) {
+  const snap = loadSnapshot(dateKey);
+  buildUI(); // rebuild tabs first
+
+  sources.forEach((src, i) => {
+    const feedEl = document.getElementById(`feed-${i}`);
+    const countEl = document.getElementById(`count-${i}`);
+    if (!feedEl) return;
+
+    // Match by index; fall back to source name matching
+    let items = snap && snap.feeds ? snap.feeds[i] : null;
+    if (!items && snap && snap.feeds) {
+      // Try matching by name if sources have changed
+      const nameIdx = (snap.sources || []).indexOf(src.name);
+      if (nameIdx !== -1) items = snap.feeds[nameIdx];
+    }
+
+    if (!items) {
+      feedEl.innerHTML = '<div class="status">No data saved for this source on that day.</div>';
+    } else {
+      countEl.textContent = `${items.length} article${items.length !== 1 ? 's' : ''}`;
+      feedEl.innerHTML = articlesToHTML(items);
+    }
+  });
+}
+
+// ── MANAGE PANEL ──
+function buildManageHTML() {
+  const sourceRows = sources.map((src, i) => `
+    <div class="source-row">
+      <div class="source-info">
+        <div class="source-name">${escHtml(src.name)}</div>
+        <div class="source-url">${escHtml(src.url)}</div>
+      </div>
+      <button class="btn btn-danger" onclick="deleteSource(${i})">Remove</button>
+    </div>`).join('');
+
+  const snapKeys = getSnapshotKeys();
+  const snapRows = snapKeys.length ? snapKeys.map(k => {
+    const snap = loadSnapshot(k);
+    const savedAt = snap && snap.savedAt ? new Date(snap.savedAt).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}) : '';
+    return `<div class="snapshot-row">
+      <div>
+        <div>${fmtDateKey(k)}</div>
+        ${savedAt ? `<div class="snapshot-meta">Saved at ${savedAt}</div>` : ''}
+      </div>
+      <button class="btn btn-danger" onclick="deleteSnap('${k}')">Delete</button>
+    </div>`;
+  }).join('') : '<div class="status" style="padding:16px 0;text-align:left;">No snapshots saved yet.</div>';
+
+  return `
+    <h2>Sources &amp; Snapshots</h2>
+
+    <div class="section-title">Active Sources</div>
+    <div class="source-list">${sourceRows || '<div class="status" style="padding:16px 0;text-align:left;">No sources.</div>'}</div>
+
+    <div class="section-title" style="margin-top:20px;">Add a Source</div>
+    <div class="add-form">
+      <div class="form-row">
+        <div class="form-field">
+          <label>Display Name</label>
+          <input type="text" id="new-name" placeholder="e.g. BBC News">
+        </div>
+        <div class="form-field">
+          <label>RSS Feed URL</label>
+          <input type="url" id="new-url" placeholder="https://example.com/rss">
+        </div>
+      </div>
+      <div><button class="btn" onclick="addSource()">Add Source</button></div>
+      <div class="msg" id="add-msg"></div>
+    </div>
+
+    <div class="section-title">Saved Snapshots</div>
+    <div class="snapshot-list">${snapRows}</div>`;
+}
+
+function refreshManagePanel() {
+  const mp = document.getElementById('manage-panel');
+  if (mp) mp.innerHTML = buildManageHTML();
+}
+
+function deleteSource(i) {
+  if (!confirm(`Remove "${sources[i].name}"?`)) return;
+  sources.splice(i, 1);
+  saveSources();
+  if (activeTab >= sources.length) activeTab = Math.max(0, sources.length - 1);
+  buildUI();
+  if (isLive) loadAllFeeds(); else renderSnapshot(viewingDate);
+}
+
+function addSource() {
+  const name = document.getElementById('new-name').value.trim();
+  const url = document.getElementById('new-url').value.trim();
+  const msg = document.getElementById('add-msg');
+  msg.className = 'msg';
+  if (!name || !url) { msg.className = 'msg error-msg'; msg.textContent = 'Both fields are required.'; return; }
+  try { new URL(url); } catch { msg.className = 'msg error-msg'; msg.textContent = 'Please enter a valid URL.'; return; }
+  sources.push({ name, url });
+  saveSources();
+  activeTab = sources.length - 1;
+  buildUI();
+  if (isLive) loadFeed(sources.length - 1);
+}
+
+function deleteSnap(dateKey) {
+  if (!confirm(`Delete snapshot for ${fmtDateKey(dateKey)}?`)) return;
+  localStorage.removeItem(SNAPSHOT_PREFIX + dateKey);
+  populateViewDropdown();
+  refreshManagePanel();
+  if (!isLive && viewingDate === dateKey) goLive();
+}
+
+// ── SAVE ON CLOSE ──
+window.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && isLive) saveSnapshot(true);
+});
+window.addEventListener('beforeunload', () => {
+  if (isLive) saveSnapshot(true);
+});
+
+// ── INIT ──
+const today = new Date();
+document.getElementById('today-date').textContent =
+  today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+populateViewDropdown();
+buildUI();
+loadAllFeeds();
+
+// Auto-save yesterday after a brief delay (let live feeds start loading first)
+setTimeout(autoSaveYesterday, 3000);
+</script>
+</body>
+</html>
