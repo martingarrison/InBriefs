@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InBriefs</title>
+<style>
+  :root {
+    --ink: #1a1a18;
+    --paper: #f5f0e8;
+    --paper-dark: #ece6d6;
+    --rule: #c8b89a;
+    --accent: #8b2020;
+    --muted: #6b6356;
+    --tab-h: 48px;
+    --left-col: 32px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 16px;
+    min-height: 100vh;
+  }
+
+  /* ── MASTHEAD ── */
+  .masthead {
+    border-bottom: 3px double var(--ink);
+    padding: 20px 32px 14px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .masthead-left { display: flex; flex-direction: column; gap: 2px; }
+
+  .masthead h1 {
+    font-family: Georgia, serif;
+    font-size: 2.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .masthead-date {
+    font-family: Georgia, serif;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  .btn {
+    font-family: Georgia, serif;
+    font-size: 0.82rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--accent); }
+  .btn-danger {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .btn-danger:hover { background: var(--accent); color: var(--paper); }
+
+  /* ── TABS ── */
+  .tabs-bar {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid var(--rule);
+    background: var(--paper-dark);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    font-family: Georgia, serif;
+    font-size: 0.82rem;
+    background: none;
+    border: none;
+    border-right: 1px solid var(--rule);
+    padding: 0 22px;
+    height: var(--tab-h);
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    position: relative;
+    transition: color 0.15s;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active {
+    color: var(--ink);
+    background: var(--paper);
+    font-style: italic;
+  }
+  .tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .tab-btn.manage-tab { margin-left: auto; border-left: 1px solid var(--rule); border-right: none; }
+
+  /* ── FEED PANEL ── */
+  .panel { display: none; padding: 32px var(--left-col); max-width: 860px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  .panel-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .panel-header h2 {
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    font-weight: normal;
+  }
+  .article-count {
+    font-family: Georgia, serif;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  /* ── ARTICLE LIST ── */
+  .article {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--rule);
+    animation: fadeIn 0.3s ease forwards;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .article-meta {
+    font-family: Georgia, serif;
+    font-size: 0.72rem;
+    font-style: italic;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-align: left;
+  }
+
+  .article-title {
+    font-family: Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: bold;
+    line-height: 1.4;
+    margin-bottom: 7px;
+    text-align: left;
+  }
+  .article-title a {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .article-title a:hover { color: var(--accent); }
+
+  .article-desc {
+    font-family: Georgia, serif;
+    font-size: 0.93rem;
+    line-height: 1.65;
+    color: #3a3730;
+    text-align: left;
+  }
+
+  /* ── LOADING / ERROR ── */
+  .status {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 0.9rem;
+    color: var(--muted);
+    padding: 40px 0;
+    text-align: center;
+  }
+  .status.error { color: var(--accent); }
+
+  /* ── MANAGE PANEL ── */
+  .manage-panel { display: none; padding: 32px var(--left-col); max-width: 680px; margin: 0 auto; }
+  .manage-panel.active { display: block; }
+  .manage-panel h2 {
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    font-weight: normal;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .source-list { margin-bottom: 32px; }
+  .source-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+    gap: 12px;
+  }
+  .source-info { flex: 1; min-width: 0; }
+  .source-name {
+    font-family: Georgia, serif;
+    font-weight: bold;
+    font-size: 1rem;
+    margin-bottom: 2px;
+  }
+  .source-url {
+    font-family: Georgia, serif;
+    font-size: 0.72rem;
+    font-style: italic;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .add-form { display: flex; flex-direction: column; gap: 14px; }
+  .add-form h3 {
+    font-family: Georgia, serif;
+    font-size: 0.82rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 180px; }
+  .form-field label {
+    font-family: Georgia, serif;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .form-field input {
+    font-family: Georgia, serif;
+    font-size: 0.9rem;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  .form-field input:focus { border-color: var(--ink); }
+  .msg {
+    font-family: Georgia, serif;
+    font-size: 0.82rem;
+    font-style: italic;
+    padding: 8px 12px;
+    display: none;
+  }
+  .msg.success { background: #e8f0e8; color: #2a5a2a; display: block; }
+  .msg.error-msg { background: #f0e8e8; color: var(--accent); display: block; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-left">
+    <h1>InBriefs</h1>
+    <span class="masthead-date" id="today-date"></span>
+  </div>
+  <button class="btn" onclick="refreshAll()">↻ Refresh</button>
+</header>
+
+<nav class="tabs-bar" id="tabs-bar"></nav>
+
+<main id="panels-container"></main>
+
+<script>
+const CORS = 'https://api.allorigins.win/get?url=';
+
+// Default sources
+const DEFAULT_SOURCES = [
+  { name: 'ProPublica', url: 'https://www.propublica.org/feeds/propublica/main' },
+  { name: 'The Guardian', url: 'https://www.theguardian.com/world/rss' },
+  { name: 'NPR News', url: 'https://feeds.npr.org/1001/rss.xml' },
+];
+
+let sources = loadSources();
+
+function loadSources() {
+  try {
+    const s = localStorage.getItem('digest-sources');
+    return s ? JSON.parse(s) : [...DEFAULT_SOURCES];
+  } catch { return [...DEFAULT_SOURCES]; }
+}
+
+function saveSources() {
+  try { localStorage.setItem('digest-sources', JSON.stringify(sources)); } catch {}
+}
+
+// ── DATE ──
+const d = new Date();
+document.getElementById('today-date').textContent =
+  d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+// ── BUILD UI ──
+let activeTab = 0;
+
+function buildUI() {
+  const tabsBar = document.getElementById('tabs-bar');
+  const container = document.getElementById('panels-container');
+  tabsBar.innerHTML = '';
+  container.innerHTML = '';
+
+  sources.forEach((src, i) => {
+    // Tab button
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === activeTab ? ' active' : '');
+    btn.textContent = src.name;
+    btn.onclick = () => switchTab(i);
+    tabsBar.appendChild(btn);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'panel' + (i === activeTab ? ' active' : '');
+    panel.id = `panel-${i}`;
+    panel.innerHTML = `
+      <div class="panel-header">
+        <h2>${src.name}</h2>
+        <span class="article-count" id="count-${i}"></span>
+      </div>
+      <div id="feed-${i}" class="status">Loading…</div>`;
+    container.appendChild(panel);
+  });
+
+  // Manage tab
+  const manageBtn = document.createElement('button');
+  manageBtn.className = 'tab-btn manage-tab' + (activeTab === -1 ? ' active' : '');
+  manageBtn.textContent = '⚙ Sources';
+  manageBtn.onclick = () => switchTab(-1);
+  tabsBar.appendChild(manageBtn);
+
+  // Manage panel
+  const managePanel = document.createElement('div');
+  managePanel.className = 'manage-panel' + (activeTab === -1 ? ' active' : '');
+  managePanel.id = 'manage-panel';
+  managePanel.innerHTML = buildManageHTML();
+  container.appendChild(managePanel);
+}
+
+function buildManageHTML() {
+  const rows = sources.map((src, i) => `
+    <div class="source-row" id="src-row-${i}">
+      <div class="source-info">
+        <div class="source-name">${escHtml(src.name)}</div>
+        <div class="source-url">${escHtml(src.url)}</div>
+      </div>
+      <button class="btn btn-danger" onclick="deleteSource(${i})">Remove</button>
+    </div>`).join('');
+
+  return `
+    <h2>Manage Sources</h2>
+    <div class="source-list">${rows || '<p class="status">No sources yet.</p>'}</div>
+    <div class="add-form">
+      <h3>Add a Source</h3>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Display Name</label>
+          <input type="text" id="new-name" placeholder="e.g. BBC News">
+        </div>
+        <div class="form-field">
+          <label>RSS Feed URL</label>
+          <input type="url" id="new-url" placeholder="https://example.com/rss">
+        </div>
+      </div>
+      <div><button class="btn" onclick="addSource()">Add Source</button></div>
+      <div class="msg" id="add-msg"></div>
+    </div>`;
+}
+
+function switchTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab-btn').forEach((b, idx) => {
+    b.classList.toggle('active', idx === (i === -1 ? sources.length : i));
+  });
+  document.querySelectorAll('.panel').forEach((p, idx) => {
+    p.classList.toggle('active', idx === i);
+  });
+  const mp = document.getElementById('manage-panel');
+  if (mp) mp.classList.toggle('active', i === -1);
+}
+
+function deleteSource(i) {
+  if (!confirm(`Remove "${sources[i].name}"?`)) return;
+  sources.splice(i, 1);
+  saveSources();
+  if (activeTab >= sources.length) activeTab = Math.max(0, sources.length - 1);
+  buildUI();
+  loadAllFeeds();
+}
+
+function addSource() {
+  const name = document.getElementById('new-name').value.trim();
+  const url = document.getElementById('new-url').value.trim();
+  const msg = document.getElementById('add-msg');
+  msg.className = 'msg';
+  if (!name || !url) { msg.className = 'msg error-msg'; msg.textContent = 'Both fields are required.'; return; }
+  try { new URL(url); } catch { msg.className = 'msg error-msg'; msg.textContent = 'Please enter a valid URL.'; return; }
+  sources.push({ name, url });
+  saveSources();
+  activeTab = sources.length - 1;
+  buildUI();
+  loadFeed(sources.length - 1);
+}
+
+// ── RSS FETCH ──
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function stripTags(s) {
+  return s ? s.replace(/<[^>]*>/g, '').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#\d+;/g, c => String.fromCharCode(parseInt(c.slice(2,-1)))).trim() : '';
+}
+
+function formatDate(str) {
+  if (!str) return '';
+  try {
+    return new Date(str).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch { return str; }
+}
+
+async function loadFeed(i) {
+  const feedEl = document.getElementById(`feed-${i}`);
+  const countEl = document.getElementById(`count-${i}`);
+  if (!feedEl) return;
+  feedEl.innerHTML = '<div class="status">Fetching feed…</div>';
+
+  try {
+    const proxyUrl = CORS + encodeURIComponent(sources[i].url);
+    const res = await fetch(proxyUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(json.contents, 'text/xml');
+
+    const items = Array.from(xml.querySelectorAll('item'));
+    if (!items.length) { feedEl.innerHTML = '<div class="status">No articles found in feed.</div>'; return; }
+
+    countEl.textContent = `${items.length} article${items.length !== 1 ? 's' : ''}`;
+
+    feedEl.innerHTML = items.map((item, idx) => {
+      const title = stripTags(item.querySelector('title')?.textContent || 'Untitled');
+      const link = item.querySelector('link')?.textContent?.trim() || '#';
+      const desc = (() => {
+        const raw = item.querySelector('description')?.textContent ||
+                    item.querySelector('summary')?.textContent || '';
+        const clean = stripTags(raw);
+        return clean.length > 320 ? clean.slice(0, 317) + '…' : clean;
+      })();
+      const pub = formatDate(item.querySelector('pubDate')?.textContent || item.querySelector('published')?.textContent);
+
+      return `<div class="article" style="animation-delay:${idx * 30}ms">
+        ${pub ? `<div class="article-meta">${escHtml(pub)}</div>` : ''}
+        <div class="article-title"><a href="${escHtml(link)}" target="_blank" rel="noopener">${escHtml(title)}</a></div>
+        ${desc ? `<div class="article-desc">${escHtml(desc)}</div>` : ''}
+      </div>`;
+    }).join('');
+
+  } catch (err) {
+    feedEl.innerHTML = `<div class="status error">⚠ Could not load feed: ${escHtml(err.message)}<br><small>Check that the RSS URL is valid and accessible.</small></div>`;
+    console.error(sources[i].name, err);
+  }
+}
+
+function loadAllFeeds() {
+  sources.forEach((_, i) => loadFeed(i));
+}
+
+function refreshAll() {
+  loadAllFeeds();
+}
+
+// ── INIT ──
+buildUI();
+loadAllFeeds();
+</script>
+</body>
+</html>
